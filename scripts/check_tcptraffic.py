@@ -4,7 +4,7 @@ import getpass
 import json
 import os
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 SNMP_KEYS = {"OutSegs", "RetransSegs", "InErrs", "InCsumErrors"}
 NETSTAT_KEYS = {"TCPLossProbes", "TCPDSACKRecv", "PAWSEstab"}
@@ -53,7 +53,7 @@ def read_stats(device):
         return None
     payload["valid"] = datetime.strptime(
         payload["valid"], "%Y-%m-%dT%H:%M:%SZ"
-    ).replace(tzinfo=UTC)
+    ).replace(tzinfo=timezone.utc)
     return payload
 
 
@@ -76,7 +76,9 @@ def get_stats(device):
             rxbytes = int(tokens[1])
             txbytes = int(tokens[9])
             payload = dict(
-                valid=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                valid=datetime.now(timezone.utc).strftime(
+                    "%Y-%m-%dT%H:%M:%SZ"
+                ),
                 rxbytes=rxbytes,
                 txbytes=txbytes,
                 device=device,
@@ -106,8 +108,8 @@ def main(argv):
         print("NOTICE - initializing counter")
         return 0
     # need to support rhel6 hosts, so no total_seconds()
-    seconds = (datetime.now(UTC) - old["valid"]).days * 86400 + (
-        datetime.now(UTC) - old["valid"]
+    seconds = (datetime.now(timezone.utc) - old["valid"]).days * 86400 + (
+        datetime.now(timezone.utc) - old["valid"]
     ).seconds
     if seconds < 1 or seconds > 700:
         print(f"NOTICE - seconds timer is too large {seconds}")
